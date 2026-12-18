@@ -85,8 +85,7 @@ export function App() {
       <GameWorld world={world} />
       {gamePhase === 'playing' ? <Hud /> : null}
       <Onboarding />
-      <StartFlow />
-      <DownloadsIndicator />
+      {gamePhase === 'playing' ? <DownloadsIndicator /> : <StartFlow />}
     </div>
   );
 }
