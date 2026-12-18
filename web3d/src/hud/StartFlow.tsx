@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { combatMovesFor } from '../../../src/combat.ts';
 import { DEFAULT_HERO_NAME, sanitizePlayerName } from '../../../src/player-defaults.ts';
@@ -20,6 +20,8 @@ import {
 } from '../platform/opfs-save.ts';
 import { useUiStore } from '../store/ui.ts';
 import { useWorldStore } from '../store/world.ts';
+import { DownloadsIndicator } from './DownloadsIndicator.tsx';
+import { startCharacter } from './start-character.ts';
 import { CharacterPortrait } from './CharacterPortrait.tsx';
 
 function relativeTime(iso: string): string {
@@ -56,6 +58,10 @@ export function StartFlow() {
   const [saves, setSaves] = useState<SaveMeta[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const notice = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (error) notice.current?.scrollIntoView({ block: 'nearest' });
+  }, [error]);
 
   useEffect(() => {
     if (phase !== 'title') return;
@@ -134,24 +140,17 @@ export function StartFlow() {
   ) => {
     ensureAudio();
     uiBlip();
-    if (npcId) {
-      setBusy(npcId);
-      await send({
-        type: 'choose_character',
-        targetId: npcId,
-        ...(appearance ? { appearance } : {}),
-      });
-      setBusy(null);
-    } else {
-      setBusy('name');
-      await send({
-        type: 'set_name',
-        name: heroName || 'Wanderer',
-        ...(appearance ? { appearance } : {}),
-      });
+    setError(null);
+    setBusy(npcId ?? 'name');
+    try {
+      if (await startCharacter(send, npcId, heroName, appearance)) {
+        setPhase('playing');
+      } else {
+        setError('Could not confirm your character. Try again or choose another.');
+      }
+    } finally {
       setBusy(null);
     }
-    setPhase('playing');
   };
 
   return (
@@ -250,11 +249,19 @@ export function StartFlow() {
           <CharacterSelect
             world={world}
             busy={busy}
-            onPick={(id, name) => void selectCharacter(id, name)}
-            onBack={() => setPhase('title')}
+            onPick={selectCharacter}
+            onBack={() => {
+              setError(null);
+              setPhase('title');
+            }}
           />
         )}
-        {error ? <div className="start-error">{error}</div> : null}
+        {error ? (
+          <div ref={notice} className="start-error" role="alert">
+            {error}
+          </div>
+        ) : null}
+        <DownloadsIndicator />
       </div>
     </div>
   );
@@ -427,7 +434,7 @@ function CharacterSelect({
   return (
     <>
       <div className="start-heading">Who are you in {world?.story?.title ?? world?.name}?</div>
-      <div className="start-columns">
+      <div className="start-columns" inert={busy !== null}>
         <div className="start-list">
           <button
             type="button"
@@ -467,7 +474,7 @@ function CharacterSelect({
           />
         ) : null}
       </div>
-      <button type="button" className="start-back" onClick={onBack}>
+      <button type="button" className="start-back" disabled={busy !== null} onClick={onBack}>
         ← Back to worlds
       </button>
     </>
