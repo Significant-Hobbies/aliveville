@@ -50,7 +50,8 @@ test('rejects unsuccessful commands even with a clean audit payload', () => {
 test('Astro can inline a child selector without changing an unrelated SVG shape', () => {
   const fromAstro = createRequire(createRequire(import.meta.url).resolve('astro/package.json'));
   const { optimize } = fromAstro('svgo');
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg">' +
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg">' +
     '<style>.map > path[data-road="main"] { fill: red }</style>' +
     '<g class="map"><path data-road="main" d="M0 0h1"/></g>' +
     '<path data-road="main" d="M0 1h1"/></svg>';
