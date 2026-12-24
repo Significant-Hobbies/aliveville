@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import test from 'node:test';
 import { validateAudit } from './security-policy.mjs';
 
@@ -44,4 +45,19 @@ test('rejects muted findings even when the visible audit is clean', () => {
 test('rejects unsuccessful commands even with a clean audit payload', () => {
   assert.throws(() => validateAudit(clean(), 1), /An unexplained audit failure must fail CI/);
   assert.throws(() => validateAudit(clean(), 2), /Audit command failed: 2/);
+});
+
+test('Astro can inline a child selector without changing an unrelated SVG shape', () => {
+  const fromAstro = createRequire(createRequire(import.meta.url).resolve('astro/package.json'));
+  const { optimize } = fromAstro('svgo');
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg">' +
+    '<style>.map > path[data-road="main"] { fill: red }</style>' +
+    '<g class="map"><path data-road="main" d="M0 0h1"/></g>' +
+    '<path data-road="main" d="M0 1h1"/></svg>';
+  const { data } = optimize(svg, { plugins: ['inlineStyles'] });
+  const paths = data.match(/<path\b[^>]*>/g);
+  assert.equal(paths?.length, 2);
+  assert.match(paths[0], /style="fill:\s*red/);
+  assert.doesNotMatch(paths[1], /style=|fill=/);
 });
