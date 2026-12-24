@@ -7,6 +7,9 @@ onlyBuiltDependencies:
 # GHSA-68fv-2mgg-jv7q: Tailwind's compatible range retains 1.2.1 on import.
 overrides:
   source-map-js: 1.2.2
+  # SVGO 4 and css-select 6 request css-what 7. The fixes start in 8.1.
+  css-what@>=7.0.0 <8.1.0: 8.1.0
+  semver@>=7.0.0 <7.8.6: 7.8.6
   http-cache-semantics: 4.3.0
   zod@>=4.0.0 <4.6.6: 4.6.6
   undici@>=8.0.0 <8.12.2: 8.12.2
