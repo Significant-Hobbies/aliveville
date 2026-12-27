@@ -111,6 +111,19 @@ async function main(): Promise<void> {
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 1,
   });
+  // Keep synthetic play out of production counters. Capture only fixed event names.
+  const outcomes: string[] = [];
+  await page.exposeFunction('observeGameOutcome', (name: string) => outcomes.push(name));
+  await page.route('https://health.sassmaker.com/tracker.js', (route) =>
+    route.fulfill({
+      contentType: 'application/javascript',
+      body: 'window.appHealth = {track: window.observeGameOutcome};',
+    })
+  );
+  await page.route('https://ingest.sassmaker.com/**', (route) => route.fulfill({ status: 204 }));
+  await page.route('https://www.clarity.ms/**', (route) =>
+    route.fulfill({ contentType: 'application/javascript', body: '' })
+  );
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => {
@@ -173,6 +186,7 @@ async function main(): Promise<void> {
 
   await page.screenshot({ path: join(OUT, '01-spawn.png') });
 
+  if (outcomes.length) throw new Error('Unexpected outcome before movement');
   // walk forward into the town
   await page.mouse.move(720, 450);
   await page.keyboard.down('w');
@@ -232,6 +246,9 @@ async function main(): Promise<void> {
   console.log(`errors: ${errors.length ? '\n  ' + errors.slice(0, 12).join('\n  ') : 'none'}`);
   console.log(`shots written to ${OUT}/`);
   await browser.close();
+  if (outcomes.join(',') !== 'game.first_walk') {
+    throw new Error('Expected exactly one first walk during the playtest');
+  }
 }
 
 main().catch((e) => {

@@ -137,14 +137,6 @@
       data-identity="session"
       defer
     ></script>
-    <script>
-      document.addEventListener('click', (event) => {
-        if (!(event.target instanceof Element)) return;
-        const tracked = event.target.closest('[data-app-health-event]');
-        const name = tracked?.getAttribute('data-app-health-event');
-        if (name && typeof window.appHealth?.track === 'function') window.appHealth.track(name);
-      });
-    </script>
   </head>
   <body>
     <noscript>

@@ -17,6 +17,7 @@ import { useWorldStore } from '../store/world.ts';
 import type { DistrictModel, WorldModel } from '../worldgen/index.ts';
 import { interiorForBuilding } from '../worldgen/interiors.ts';
 import type { WorldPlacements } from '../worldgen/placements.ts';
+import { firstWalk } from './first-walk.ts';
 import { attachInput, input } from './input.ts';
 import {
   cameraShake,
@@ -382,6 +383,9 @@ export function PlayerController({
       z: current.z + movement.z,
     };
     rigidBody.setNextKinematicTranslation(next);
+    if (moving && !combatFrame.moveLock && useUiStore.getState().gamePhase === 'playing') {
+      firstWalk.step(movement.x, movement.z);
+    }
 
     playerPosition.set(next.x, next.y - CAPSULE_CENTER_Y, next.z);
 

@@ -18,6 +18,7 @@ import {
   readSave,
   type SaveMeta,
 } from '../platform/opfs-save.ts';
+import { firstWalk } from '../controls/first-walk.ts';
 import { useUiStore } from '../store/ui.ts';
 import { useWorldStore } from '../store/world.ts';
 import { DownloadsIndicator } from './DownloadsIndicator.tsx';
@@ -144,6 +145,7 @@ export function StartFlow() {
     setBusy(npcId ?? 'name');
     try {
       if (await startCharacter(send, npcId, heroName, appearance)) {
+        firstWalk.begin();
         setPhase('playing');
       } else {
         setError('Could not confirm your character. Try again or choose another.');
@@ -636,7 +638,6 @@ function CharacterDetail({
       <button
         type="button"
         className="char-pick"
-        data-app-health-event="game.begin.clicked"
         disabled={busy !== null}
         onClick={() => onPick(npc?.id ?? null, npc ? undefined : heroName, chosenAppearance)}
       >
