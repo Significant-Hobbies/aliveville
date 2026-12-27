@@ -191,6 +191,8 @@ async function main(): Promise<void> {
   await page.mouse.move(720, 450);
   await page.keyboard.down('w');
   await page.waitForTimeout(1600);
+  // Software rendering can take several seconds to simulate a single stride.
+  for (let i = 0; i < 40 && !outcomes.length; i++) await page.waitForTimeout(250);
   await page.keyboard.up('w');
   await page.waitForTimeout(600);
   if (RIVAL_GUIDE) {
