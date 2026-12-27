@@ -108,10 +108,31 @@ async function main(): Promise<void> {
     ],
   });
   const page = await browser.newPage({
+    serviceWorkers: 'block',
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 1,
   });
   // Keep synthetic play out of production counters. Capture only fixed event names.
+  const target = new URL(BASE_URL);
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(target.hostname);
+  const marked = ['fleet_qa', 'fleet_internal'].some((flag) =>
+    target.searchParams.getAll(flag).includes('1')
+  );
+  const expectWalk = local && !marked;
+  if (local) {
+    // The synthetic participant exists only in this loopback context. All
+    // off-origin requests are blocked except the test doubles registered below.
+    await page.route('**/*', (route) =>
+      new URL(route.request().url()).origin === target.origin ? route.continue() : route.abort()
+    );
+    if (expectWalk) {
+      await page.addInitScript((origin) => {
+        if (location.origin === origin && window === window.top) {
+          Object.defineProperty(navigator, 'webdriver', { value: false });
+        }
+      }, target.origin);
+    }
+  }
   const outcomes: string[] = [];
   await page.exposeFunction('observeGameOutcome', (name: string) => outcomes.push(name));
   await page.route('https://health.sassmaker.com/tracker.js', (route) =>
@@ -192,7 +213,7 @@ async function main(): Promise<void> {
   await page.keyboard.down('w');
   await page.waitForTimeout(1600);
   // Software rendering can take several seconds to simulate a single stride.
-  for (let i = 0; i < 40 && !outcomes.length; i++) await page.waitForTimeout(250);
+  for (let i = 0; expectWalk && i < 40 && !outcomes.length; i++) await page.waitForTimeout(250);
   await page.keyboard.up('w');
   await page.waitForTimeout(600);
   if (RIVAL_GUIDE) {
@@ -248,8 +269,8 @@ async function main(): Promise<void> {
   console.log(`errors: ${errors.length ? '\n  ' + errors.slice(0, 12).join('\n  ') : 'none'}`);
   console.log(`shots written to ${OUT}/`);
   await browser.close();
-  if (outcomes.join(',') !== 'game.first_walk') {
-    throw new Error('Expected exactly one first walk during the playtest');
+  if (expectWalk ? outcomes.join(',') !== 'game.first_walk' : outcomes.length !== 0) {
+    throw new Error('Unexpected first walk count for the playtest actor');
   }
 }
 

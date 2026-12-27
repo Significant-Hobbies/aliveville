@@ -24,6 +24,7 @@ export function createFirstWalk(report: () => void) {
 }
 
 export const firstWalk = createFirstWalk(() => {
+  if (window.navigator.webdriver) return;
   const query = new URLSearchParams(window.location.search);
   if (['fleet_qa', 'fleet_internal'].some((flag) => query.getAll(flag).includes('1'))) return;
   const client = (window as Window & { appHealth?: { track(name: string): void } }).appHealth;
